@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Natú - Gestión de Cobranzas</title>
+    <style>
+        :root {
+            --verde-primario: #2E8B57;
+            --verde-secundario: #3CB371;
+            --beige: #F5F5DC;
+            --marron: #8B4513;
+            --blanco: #FFFFFF;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, var(--beige) 0%, #E8F5E8 100%);
+            min-height: 100vh;
+        }
+        
+        /* PANTALLA LOGIN */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .login-form {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(46, 139, 87, 0.2);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        
+        .login-form h2 {
+            color: var(--verde-primario);
+            margin-bottom: 30px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--marron);
+            font-weight: bold;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .input-group input:focus {
+            border-color: var(--verde-primario);
+            outline: none;
+        }
+        
+        .btn-login {
+            background: var(--verde-primario);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.3s;
+        }
+        
+        .btn-login:hover {
+            background: var(--verde-secundario);
+        }
+        
+        /* PANTALLA PRINCIPAL */
+        .main-container {
+            display: none;
+            padding: 20px;
+        }
+        
+        .header {
+            background: var(--verde-primario);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .btn-logout {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .filtros {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .dia-cobro {
+            margin-bottom: 30px;
+        }
+        
+        .cliente {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid var(--verde-secundario);
+            position: relative;
+        }
+        
+        .cliente.editing {
+            background: #F0FFF0;
+            border-left: 4px solid var(--marron);
+        }
+        
+        .zona {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            margin-right: 10px;
+        }
+        
+        .centro { background: #FFE4B5; }
+        .sur { background: #87CEEB; }
+        .oeste { background: #98FB98; }
+        .norte { background: #DDA0DD; }
+        
+        .btn-editar, .btn-guardar, .btn-cancelar {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+        
+        .btn-editar {
+            background: #FFA500;
+            color: white;
+        }
+        
+        .btn-guardar {
+            background: var(--verde-primario);
+            color: white;
+        }
+        
+        .btn-cancelar {
+            background: #FF4444;
+            color: white;
+        }
+        
+        .edit-input {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .edit-select {
+            padding: 5px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .acciones {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+        
+        .btn-agregar {
+            background: var(--verde-primario);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <!-- PANTALLA DE LOGIN -->
+    <div id="loginScreen" class="login-container">
+        <div class="login-form">
+            <h2>?? Natú - Iniciar Sesión</h2>
+            <div class="input-group">
+                <label for="username">Usuario:</label>
+                <input type="text" id="username" placeholder="Ingresa tu usuario">
+            </div>
+            <div class="input-group">
+                <label for="password">Contraseña:</label>
+                <input type="password" id="password" placeholder="Ingresa tu contraseña">
+            </div>
+            <button class="btn-login" onclick="login()">Acceder al Sistema</button>
+        </div>
+    </div>
+    
+    <!-- PANTALLA PRINCIPAL -->
+    <div id="mainScreen" class="main-container">
+        <div class="header">
+            <div>
+                <h1>?? Natú - Gestión de Cobranzas</h1>
+                <p>Bienvenido, <span id="userName">Usuario</span></p>
+            </div>
+            <div class="user-info">
+                <span id="currentDate"></span>
+                <button class="btn-logout" onclick="logout()">Cerrar Sesión</button>
+            </div>
+        </div>
+        
+        <div class="filtros">
+            <h3>Filtros:</h3>
+            <button onclick="filtrarPorDia('todos')">Todos los días</button>
+            <button onclick="filtrarPorDia('lunes')">Lunes</button>
+            <button onclick="filtrarPorDia('jueves')">Jueves</button>
+            <button onclick="filtrarPorDia('sabado')">Sábado</button>
+            
+            <select onchange="filtrarPorZona(this.value)">
+                <option value="todas">Todas las zonas</option>
+                <option value="centro">Centro</option>
+                <option value="sur">Sur</option>
+                <option value="oeste">Oeste</option>
+                <option value="norte">Norte</option>
+            </select>
+            
+            <button class="btn-agregar" onclick="agregarCliente()">? Agregar Cliente</button>
+        </div>
+        
+        <div id="lista-clientes">
+            <!-- Lista de clientes se carga aquí -->
+        </div>
+    </div>
+
+    <script>
+        // Datos de usuarios
+        const usuarios = [
+            { username: "admin", password: "admin123", nombre: "Administrador" },
+            { username: "cobrador1", password: "cobro123", nombre: "Carlos Cobrador" }
+        ];
+
+        // Cargar clientes desde localStorage o usar datos por defecto
+        let clientes = JSON.parse(localStorage.getItem('clientesNatu')) || [
+            { id: 1, nombre: "María González", dia: "lunes", zona: "centro", telefono: "555-0101", direccion: "Av. Central 123" },
+            { id: 2, nombre: "Carlos López", dia: "lunes", zona: "sur", telefono: "555-0102", direccion: "Calle Sur 456" },
+            { id: 3, nombre: "Ana Martínez", dia: "jueves", zona: "oeste", telefono: "555-0103", direccion: "Av. Oeste 789" },
+            { id: 4, nombre: "Pedro Rodríguez", dia: "sabado", zona: "norte", telefono: "555-0104", direccion: "Calle Norte 321" }
+        ];
+
+        // Guardar clientes en localStorage
+        function guardarClientes() {
+            localStorage.setItem('clientesNatu', JSON.stringify(clientes));
+        }
+
+        function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            const usuario = usuarios.find(u => u.username === username && u.password === password);
+            
+            if (usuario) {
+                localStorage.setItem('usuarioLogueado', JSON.stringify(usuario));
+                mostrarPantallaPrincipal();
+            } else {
+                alert('Usuario o contraseña incorrectos');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('usuarioLogueado');
+            mostrarPantallaLogin();
+        }
+
+        function mostrarPantallaPrincipal() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('mainScreen').style.display = 'block';
+            
+            const usuario = JSON.parse(localStorage.getItem('usuarioLogueado'));
+            document.getElementById('userName').textContent = usuario.nombre;
+            
+            const fecha = new Date().toLocaleDateString('es-ES');
+            document.getElementById('currentDate').textContent = fecha;
+            
+            mostrarClientes(clientes);
+        }
+
+        function mostrarPantallaLogin() {
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('mainScreen').style.display = 'none';
+        }
+
+        function mostrarClientes(clientesMostrar) {
+            const contenedor = document.getElementById('lista-clientes');
+            contenedor.innerHTML = '';
+            
+            const dias = ['lunes', 'jueves', 'sabado'];
+            
+            dias.forEach(dia => {
+                const clientesDia = clientesMostrar.filter(cliente => cliente.dia === dia);
+                if (clientesDia.length > 0) {
+                    const seccionDia = document.createElement('div');
+                    seccionDia.className = 'dia-cobro';
+                    seccionDia.innerHTML = `<h2>??? ${dia.charAt(0).toUpperCase() + dia.slice(1)}</h2>`;
+                    
+                    clientesDia.forEach(cliente => {
+                        const divCliente = document.createElement('div');
+                        divCliente.className = 'cliente';
+                        divCliente.id = `cliente-${cliente.id}`;
+                        divCliente.innerHTML = `
+                            <div class="acciones">
+                                <button class="btn-editar" onclick="editarCliente(${cliente.id})">?? Editar</button>
+                            </div>
+                            <h3>${cliente.nombre}</h3>
+                            <span class="zona ${cliente.zona}">${cliente.zona.toUpperCase()}</span>
+                            <span>?? ${cliente.telefono}</span>
+                            <p>?? ${cliente.direccion}</p>
+                            <p><strong>Día de cobro:</strong> ${cliente.dia.charAt(0).toUpperCase() + cliente.dia.slice(1)}</p>
+                        `;
+                        seccionDia.appendChild(divCliente);
+                    });
+                    
+                    contenedor.appendChild(seccionDia);
+                }
+            });
+        }
+
+        function editarCliente(id) {
+            const cliente = clientes.find(c => c.id === id);
+            if (!cliente) return;
+            
+            const clienteDiv = document.getElementById(`cliente-${id}`);
+            clienteDiv.className = 'cliente editing';
+            clienteDiv.innerHTML = `
+                <div class="acciones">
+                    <button class="btn-guardar" onclick="guardarCambios(${id})">?? Guardar</button>
+                    <button class="btn-cancelar" onclick="cancelarEdicion(${id})">? Cancelar</button>
+                </div>
+                
+                <label>Nombre:</label>
+                <input type="text" class="edit-input" id="edit-nombre-${id}" value="${cliente.nombre}">
+                
+                <label>Teléfono:</label>
+                <input type="text" class="edit-input" id="edit-telefono-${id}" value="${cliente.telefono}">
+                
+                <label>Dirección:</label>
+                <input type="text" class="edit-input" id="edit-direccion-${id}" value="${cliente.direccion}">
+                
+                <label>Zona:</label>
+                <select class="edit-select" id="edit-zona-${id}">
+                    <option value="centro" ${cliente.zona === 'centro' ? 'selected' : ''}>Centro</option>
+                    <option value="sur" ${cliente.zona === 'sur' ? 'selected' : ''}>Sur</option>
+                    <option value="oeste" ${cliente.zona === 'oeste' ? 'selected' : ''}>Oeste</option>
+                    <option value="norte" ${cliente.zona === 'norte' ? 'selected' : ''}>Norte</option>
+                </select>
+                
+                <label>Día de cobro:</label>
+                <select class="edit-select" id="edit-dia-${id}">
+                    <option value="lunes" ${cliente.dia === 'lunes' ? 'selected' : ''}>Lunes</option>
+                    <option value="jueves" ${cliente.dia === 'jueves' ? 'selected' : ''}>Jueves</option>
+                    <option value="sabado" ${cliente.dia === 'sabado' ? 'selected' : ''}>Sábado</option>
+                </select>
+            `;
+        }
+
+        function guardarCambios(id) {
+            const clienteIndex = clientes.findIndex(c => c.id === id);
+            if (clienteIndex === -1) return;
+            
+            // Obtener nuevos valores
+            const nuevoNombre = document.getElementById(`edit-nombre-${id}`).value;
+            const nuevoTelefono = document.getElementById(`edit-telefono-${id}`).value;
+            const nuevaDireccion = document.getElementById(`edit-direccion-${id}`).value;
+            const nuevaZona = document.getElementById(`edit-zona-${id}`).value;
+            const nuevoDia = document.getElementById(`edit-dia-${id}`).value;
+            
+            // Actualizar cliente
+            clientes[clienteIndex] = {
+                ...clientes[clienteIndex],
+                nombre: nuevoNombre,
+                telefono: nuevoTelefono,
+                direccion: nuevaDireccion,
+                zona: nuevaZona,
+                dia: nuevoDia
+            };
+            
+            // Guardar en localStorage
+            guardarClientes();
+            
+            // Recargar vista
+            mostrarClientes(clientes);
+            
+            alert('? Cambios guardados correctamente');
+        }
+
+        function cancelarEdicion(id) {
+            // Simplemente recargamos la vista sin guardar
+            mostrarClientes(clientes);
+        }
+
+        function agregarCliente() {
+            const nuevoId = Math.max(...clientes.map(c => c.id), 0) + 1;
+            
+            const nuevoCliente = {
+                id: nuevoId,
+                nombre: "Nuevo Cliente",
+                telefono: "000-0000",
+                direccion: "Dirección por definir",
+                zona: "centro",
+                dia: "lunes"
+            };
+            
+            clientes.push(nuevoCliente);
+            guardarClientes();
+            mostrarClientes(clientes);
+            
+            // Entrar en modo edición para el nuevo cliente
+            setTimeout(() => editarCliente(nuevoId), 100);
+        }
+
+        function filtrarPorDia(dia) {
+            const clientesFiltrados = dia === 'todos' 
+                ? clientes 
+                : clientes.filter(cliente => cliente.dia === dia);
+            mostrarClientes(clientesFiltrados);
+        }
+
+        function filtrarPorZona(zona) {
+            const clientesFiltrados = zona === 'todas' 
+                ? clientes 
+                : clientes.filter(cliente => cliente.zona === zona);
+            mostrarClientes(clientesFiltrados);
+        }
+
+        // Verificar si ya está logueado al cargar la página
+        window.addEventListener('load', function() {
+            if (localStorage.getItem('usuarioLogueado')) {
+                mostrarPantallaPrincipal();
+            } else {
+                mostrarPantallaLogin();
+            }
+        });
+    </script>
+</body>
+</html>
